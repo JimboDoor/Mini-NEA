@@ -18,17 +18,18 @@ Entities[] Enemies =
 
 
 //Classs blueprint for the entities in the game.
-class Entities (string pName, int pHP, string pAttack1, int pDamage1, string pAttack2, int pDamage2, int pDefence, int pCritChance, bool pStunned = false, int pStunDuration = 0, bool pDebuffed = false, int pDebuffDuration = 0, bool pBuffed = false, int pBuffDuration = 0)
+abstract class Entities (string pName, int pHP, string pAttack1, int pDamage1, string pAttack2, int pDamage2, int pDefence, bool pDefending = false, int pCritChance, bool pStunned = false, int pStunDuration = 0, bool pDebuffed = false, int pDebuffDuration = 0, bool pBuffed = false, int pBuffDuration = 0)
 {
     //Attributes given to objects (Constructor).
     private string Name {get; set;} = pName;
-    public int HP {get; set;} = pHP;
-    public int MaxHP {get; set;} = pHP;
+    private int HP {get; set;} = pHP;
+    private int MaxHP {get; set;} = pHP;
     private string Attack1 {get; set;} = pAttack1;
     public int Damage1 {get; set;} = pDamage1;
     private string Attack2 {get; set;} = pAttack2;
     public int Damage2 {get; set;} = pDamage2;
     private int Defence {get; set;} = pDefence;
+    private bool Defending {get; set;} = pDefending;
     private int CritChance {get; set;} = pCritChance;
     public bool Stunned {get; set;} = pStunned;
     public int StunDuration {get; set;} = pStunDuration;
@@ -37,15 +38,174 @@ class Entities (string pName, int pHP, string pAttack1, int pDamage1, string pAt
     public bool Buffed {get; set;} = pBuffed;
     public int BuffDuration {get; set;} = pBuffDuration;
 
-    //Attacks 1 and 2.
-    //Includes crits.
-    //May want specific effects to go along with some attacks.
-    public static void Attacking1(Entities Attacker, ref Entities Defender)
+    //Parent Class Methods.
+
+    //Sets the status of buffs/debuffed.
+    public static void SetStatus(string Status, bool Setter)
+    {
+        if (Status == "Stunned")
+        {
+            Stunned = Setter;
+        }
+        else if (Status == "Debuffed")
+        {
+            Debuffed = Setter;
+        }
+        else if (Status == "Buffed")
+        {
+            Buffed = Setter;
+        }
+        else if (Status == "Defend")
+        {
+            Defending = Setter;
+        }
+    }
+
+    public static void SetDuration(string Status, int Timer)
+    {
+        if (Status == "Stunned")
+        {
+            StunDuration = Timer;
+        }
+        else if (Status == "Debuffed")
+        {
+            DebuffDuration = Timer;
+        }
+        else if (Status == "Buffed")
+        {
+            BuffDuration = Timer;
+        }
+    }
+
+    public static void DecreaseDuration(string Status)
+    {
+        if (Status == "Stunned")
+        {
+            StunDuration--;
+        }
+        else if (Status == "Debuffed")
+        {
+            DebuffDuration--;
+        }
+        else if (Status == "Buffed")
+        {
+            BuffDuration--;
+        }
+    }
+
+    //Returns a choosen status state.
+    public static bool GetStatus(string Status)
+    {
+        bool RealStatus = false;
+
+        if (Status == "Stunned")
+        {
+            RealStatus = Stunned;
+        }
+        else if (Status == "Debuffed")
+        {
+            RealStatus = Debuffed;
+        }
+        else if (Status == "Buffed")
+        {
+            RealStatus = Buffed;
+        }
+        else if (Status == "Defend")
+        {
+            RealStatus = Defending;
+        }
+
+        return RealStatus;
+    }
+
+    public static int GetDuration(string Status)
+    {
+        int RealDuration = false;
+
+        if (Status == "Stunned")
+        {
+            RealDuration = StunnedDuration;
+        }
+        else if (Status == "Debuffed")
+        {
+            RealDuration = DebuffDuration;
+        }
+        else if (Status == "Buffed")
+        {
+            RealDuration = BuffDuration;
+        }
+
+        return RealDuration;
+    }
+
+    public static void AddDamage(int Damage)
+    {
+        Damage1 += Damage;
+        Damage2 += Damage;
+    }
+
+    public static void RemoveDamage(int Damage)
+    {
+        Damage1 -= Damage;
+        Damage2 -= Damage;
+    }
+
+    //Allows the entity to attack with crits and other effects.
+    public abstract void Attacking1(Entities Attacker, Entities Defender);
+
+    //Identitcal to Attacking1, but the second attack values are used instead.
+    public abstract void Attacking2(Entities Attacker, Entities Defender);
+
+    //Special Entities can use skills of up to 2.
+    public abstract void SkillUsage1(Entities Attacker, Entities Defender);
+    public abstract void SkillUsage2(Entities Attacker, Entities Defender);
+
+    //Allows the entity to increase their defence during a turn.
+    public abstract void Defend(bool State);
+
+    //Allows the entity to take damage.
+    public abstract void TakeDamage(int Damage);
+
+
+}
+//Class for Player classes that inherit the Class Entities.
+class Player : Entities
+{
+    //Attributes given to objects (Constructor).
+    private readonly string SkillName1;
+    private readonly string Skill1Type;
+    private int Skill1EffectVal { get; set; }
+    private readonly string SkillName2;
+    private readonly string Skill2Type;
+    private int Skill2EffectVal { get; set; }
+    private int SkillTimer { get; set; }
+    public int[] PlayerPos { get;} = [0,0];
+
+    public Player(string pName, int pHP, string pAttack1, int pDamage1,
+                   string pAttack2, int pDamage2, string pSkill1, string pSkill1Type,
+                   int pSkill1EffectVal, string pSkill2, string pSkill2Type,
+                   int pSkill2EffectVal, int pSkillTimer, int pDefence, bool pDefending, int pCritChance)
+                   : base(pName, pHP,pAttack1, pDamage1, pAttack2, pDamage2, pDefence, pDefending, pCritChance)
+    {
+        MaxHP = pHP;
+        SkillName1 = pSkill1;
+        Skill1Type = pSkill1Type;
+        Skill1EffectVal = pSkill1EffectVal;
+        SkillName2 = pSkill2;
+        Skill2Type = pSkill2Type;
+        Skill2EffectVal = pSkill2EffectVal;
+        SkillTimer = pSkillTimer;
+    }
+
+    //Class Methods.
+
+
+    override public void Attacking1(Player Attacker, Entities Defender)
     {
         //Skips turn if the attacker is stunned.
-        if (Attacker.Stunned)
+        if (GetStatus(Stunned))
         {
-            Console.WriteLine($"{Attacker.Name} is stunned and cannot attack!");
+            Console.WriteLine($"{Attacker.Name} is stunned...");
             return;
         }
 
@@ -63,117 +223,39 @@ class Entities (string pName, int pHP, string pAttack1, int pDamage1, string pAt
         }
         Attacker.Damage1 -= Defender.Defence;
         
-        Defender.HP -= Attacker.Damage1;
+        Defender.TakeDamage(Attacker.Damage1);
     }
-
-    //Identitcal to Attacking1, but the second attack values are used instead.
-    public static void Attacking2(Entities Attacker, ref Entities Defender)
-    {
-        //Skips turn if the attacker is stunned.
-        if (Attacker.Stunned)
-        {
-            Console.WriteLine($"{Attacker.Name} is stunned and cannot attack!");
-            return;
-        }
-
-        //Attacker is not stunned, attack resumes.
-        Random RND = new();
-
-        //Creates a more random damage output.
-        Attacker.Damage2 = RND.Next(Math.Max(0, Attacker.Damage2 - 20), Attacker.Damage2 + 20);
-
-        //Determines if attack is a crit.
-        int CritRoll = RND.Next (0,101);
-        if (CritRoll <= Attacker.CritChance)
-        {
-            Attacker.Damage2 = int.Parse(Math.Round(Attacker.Damage2 * 1.5).ToString());
-        }
-        Attacker.Damage2 -= Defender.Defence;
-        
-        Defender.HP -= Attacker.Damage2;
-    }
-
-    public static void Defend(Entities Defender)
-    {
-        //Doubles the defence of the entity for the next turn.
-        Defender.Defence *= 2;
-        Defender.Defending = true;
-    }
-
-    //Random room events
-
-
-
-
-
-
-    //Collection of items (Needs own class!!!!)
-
-
-
-
-
-    //Battle choices (Bot required) + turns + Boss Detection + Continuations.
-}
-//Class for Player classes that inherit the Class Entities.
-class Player : Entities
-{
-    //Attributes given to objects (Constructor).
-    private string SkillName1 { get; set; }
-    private string Skill1Type { get; set; }
-    private int Skill1EffectVal { get; set; }
-    private string SkillName2 { get; set; }
-    private string Skill2Type { get; set; }
-    private int Skill2EffectVal { get; set; }
-    private int SkillTimer { get; set; }
-    public int[] PlayerPos { get;} = [0,0];
-
-    public Player(string pName, int pHP, string pAttack1, int pDamage1,
-                   string pAttack2, int pDamage2, string pSkill1, string pSkill1Type,
-                   int pSkill1EffectVal, string pSkill2, string pSkill2Type,
-                   int pSkill2EffectVal, int pSkillTimer, int pDefence, int pCritChance)
-                   : base(pName, pHP,pAttack1, pDamage1, pAttack2, pDamage2, pDefence, pCritChance)
-    {
-        MaxHP = pHP;
-        SkillName1 = pSkill1;
-        Skill1Type = pSkill1Type;
-        Skill1EffectVal = pSkill1EffectVal;
-        SkillName2 = pSkill2;
-        Skill2Type = pSkill2Type;
-        Skill2EffectVal = pSkill2EffectVal;
-        SkillTimer = pSkillTimer;
-    }
-
-    //Class Methods.
 
     //Skill Usage in battle.
-    public static void SkillUsage1(ref Player Attacker, ref Entities Defender)
+    public static void SkillUsage1(ref Player Attacker, Entities Defender)
     {
             switch (Attacker.Skill1Type)
             {
                 //Applies stun values.
                 case "Stun":
-                    Defender.Stunned = true;
-                    Defender.StunDuration = Attacker.Skill1EffectVal;
+                    Defender.SetStatus("Stunned", true);
+                    Defender.SetDuration("Stunned", Attacker.Skill1EffectVal);
                     break;
+                
                 //Heals the player to max HP or lower.
                 case "Heal":
                     Attacker.HP = Math.Min(Attacker.MaxHP, Attacker.HP + Attacker.Skill1EffectVal);
                     break;
+                
                 //Gives the player a damage buff.
                 case "DamageBuff":
-                    Attacker.Damage1 = Defender.Damage1 + Attacker.Skill1EffectVal;
-                    Attacker.Damage2 = Defender.Damage2 + Attacker.Skill1EffectVal;
-                    Attacker.Buffed = true;
-                    Attacker.BuffDuration = Attacker.SkillTimer;
+                    Attacker.AddDamage(Attacker.Skill1EffectVal);
+                    Attacker.SetStatus("Buffed", true);
+                    Attacker.SetDuration("Buffed", Attacker.SkillTimer);
                     break;
+                
                 //Gives the enemy a damage debuff.
                 case "DamageDebuff":
-                    Defender.Damage1 -= Attacker.Skill1EffectVal;
-                    Defender.Damage2 -= Attacker.Skill1EffectVal;
-                    Defender.Debuffed = true;
-                    Defender.DebuffDuration = Attacker.SkillTimer;
+                    Defender.RemoveDamage(Attacker.Skill1EffectVal);
+                    Defender.SetStatus("Debuffed", true);
+                    Defender.SetDuration("Debuffed", Attacker.SkillTimer);
                     break;
+                
                 //Skill is not functional.
                 default:
                     break;
@@ -181,84 +263,104 @@ class Player : Entities
     }
 
     //Identitcal to SkillUsage1, but the second skill values are used instead.
-    public static void SkillUsage2(ref Player Attacker, ref Entities Defender)
+    public static void SkillUsage2(ref Player Attacker, Entities Defender)
     {
             switch (Attacker.Skill2Type)
             {
                 //Applies stun values.
                 case "Stun":
-                    Defender.Stunned = true;
-                    Defender.StunDuration = Attacker.Skill2EffectVal;
+                    Defender.SetStatus("Stunned", true);
+                    Defender.SetDuration("Stunned", Attacker.Skill2EffectVal);
                     break;
+                
                 //Heals the player to max HP or lower.
                 case "Heal":
                     Attacker.HP = Math.Min(Attacker.MaxHP, Attacker.HP + Attacker.Skill2EffectVal);
                     break;
+                
                 //Gives the player a damage buff.
                 case "DamageBuff":
-                    Attacker.Damage1 = Defender.Damage1 + Attacker.Skill2EffectVal;
-                    Attacker.Damage2 = Defender.Damage2 + Attacker.Skill2EffectVal;
-                    Attacker.Buffed = true;
-                    Attacker.BuffDuration = Attacker.SkillTimer;
+                    Attacker.AddDamage(Attacker.Skill2EffectVal);
+                    Attacker.SetStatus("Buffed", true);
+                    Attacker.SetDuration("Buffed", Attacker.SkillTimer);
                     break;
+                
                 //Gives the enemy a damage debuff.
                 case "DamageDebuff":
-                    Defender.Damage1 -= Attacker.Skill2EffectVal;
-                    Defender.Damage2 -= Attacker.Skill2EffectVal;
-                    Defender.Debuffed = true;
-                    Defender.DebuffDuration = Attacker.SkillTimer;
+                    Defender.RemoveDamage(Attacker.Skill2EffectVal);
+                    Defender.SetStatus("Debuffed", true);
+                    Defender.SetDuration("Debuffed", Attacker.SkillTimer);
                     break;
+                
                 //Skill is not functional.
                 default:
                     break;
             }
     }
 
-    //Ticks the timer on all effects and resets them accordingly.
-    public static void SkillTimerCountdown(ref Player Attacker, ref Entities Defender)
+    //Lower defence bonus is given to the player when defending.
+    override public void Defend(bool State)
+    {
+        //Defend is used.
+        if (State == false)
+        {
+            //Increases player defence by 1.5 times.
+            Defence = Math.Round(Defence * 1.5);
+            Defending = true;
+        }
+
+        //Defend runs out next turn.
+        else if (State == true)
+        {
+            Defence = Math.Round(Defence / 1.5);
+            Defending = false;
+        }
+    }
+
+    override public void TakeDamage(int Damage)
+    {
+        HP = Math.Max(0, HP - Damage);
+    }
+
+    
+    //Ticks the timer on all effects and resets them once the timers hit 0.
+    public static void SkillTimerCountdown(ref Entities Attacker, ref Entities Defender)
     {
         //Resetting the player damage buff.
-        if (Attacker.Buffed)
+        if (Attacker.GetStatus("Buffed"))
         {
-            Attacker.BuffDuration--;
-            if (Attacker.BuffDuration <= 0)
+            Attacker.DecreaseDuration("Buffed");
+            if (Attacker.GetDuration("Buffed") <= 0)
             {
-                Attacker.Buffed = false;
-                Attacker.Damage1 = Defender.Damage1 - Attacker.Skill1EffectVal;
-                Attacker.Damage2 = Defender.Damage2 - Attacker.Skill1EffectVal;
+                Attacker.SetStatus("Buffed", false);
+                Attacker.RemoveDamage(Attacker.Skill1EffectVal);
             }
         }
         //Resetting the enemy damage debuff.
-        if (Defender.Debuffed)
+        if (Defender.GetStatus("Debuffed"))
         {
-            Defender.DebuffDuration--;
-            if (Defender.DebuffDuration <= 0)
+            Defender.DecreaseDuration("Debuffed");
+            if (Defender.GetDuration("Debuffed") <= 0)
             {
-                Defender.Debuffed = false;
-                Defender.Damage1 += Attacker.Skill1EffectVal;
-                Defender.Damage2 += Attacker.Skill1EffectVal;
+                Defender.SetStatus("Debuffed", false);
+                Defender.AddDamage(Attacker.Skill1EffectVal);
             }
         }
         //Resetting the enemy stun.
-        if (Defender.Stunned)
+        if (Defender.GetStatus("Stunned"))
         {
-            Defender.StunDuration--;
-            if (Defender.StunDuration <= 0)
+            Defender.DecreaseDuration("Stunned");
+            if (Defender.SetDuration("Stunned") <= 0)
             {
-                Defender.Stunned = false;
+                Defender.SetStatus("Stunned", false);
             }
         }
+
         //Resets the defending state of the player and enemy (Includes boolean logic and defence values).
-        if (Attacker.Defending)
-        {
-            Attacker.Defending = false;
-            Attacker.Defence /= 2;
-        }
-        if (Defender.Defending)
-        {
-            Defender.Defending = false;
-            Defender.Defence /= 2;
-        }
+
+        Attacker.Defend(Attacker.GetStatus("Defend"));
+        Defender.Defend(Defender.GetStatus("Defend"));
+        
     }
 }
 
@@ -444,18 +546,19 @@ class Map
     //Updates the map with player movement and checks to see if the move is valid.
     public static void MapUpdater(ref Player player, int Horizontal, int Vertical, string[,] GameMap)
     {
+        //Checking to see if the player movemnt will be past the bounderies.
         if (player.PlayerPos[0] + Horizontal < 0 || player.PlayerPos[0] + Horizontal >= 10 ||
             player.PlayerPos[1] + Vertical < 0 || player.PlayerPos[1] + Vertical >= 10)
         {
             Console.WriteLine("You cannot move outside the map boundaries.");
-            return;
+            return; //Returns back to the choices given to the player.
         }
         //Updates the map with the new player position.
         player.PlayerPos[0] += Horizontal;
         player.PlayerPos[1] += Vertical;
 
 
-        //Updates the map display with the new player position.
+        //Updates the map to dislay the new player posiotion.
         for (int x = 0; x < GameMap.GetLength(0); x++)
         {
             for (int y = 0; y < GameMap.GetLength(1); y++)
@@ -499,12 +602,14 @@ class Rooms : Map
                 Console.WriteLine("You found a treasure chest! You gain some gold.");
                 break;
             case 2:
+            //Inventory needs to be created.
                 Console.WriteLine("You found a treasure chest! You found an item. (see it in the inventory)");
                 break;
             case 3:
                 Console.WriteLine("You encounter a wandering merchant. You can buy items here.");
                 break;
             case 4:
+            //Will be randomised with different text.
                 Console.WriteLine("You stumble upon a hidden trap! You lose some health.");
                 break;
             default:
@@ -514,12 +619,14 @@ class Rooms : Map
     }
 }
 
+//System used when the player encounters a fightable entity.
 class BattleSystem
 {
-    //Attributes given to objects (Constructor).
+    //Attributes.
     private Entities Player { get; set; }
     private Entities Enemy { get; set; }
 
+    //Constructor
     public BattleSystem(Player pPlayer, Entities pEnemy)
     {
         Player = pPlayer;
@@ -537,6 +644,7 @@ class BattleSystem
             Console.WriteLine("Choose your action: 1. Attack 1 2. Attack 2 3. Use Skill");
             string choice = Console.ReadLine();
 
+            //Decifering choice.
             switch (choice)
             {
                 case "1":
@@ -557,12 +665,13 @@ class BattleSystem
             if (enemy.HP <= 0)
             {
                 Console.WriteLine($"{enemy.Name} has been defeated!");
+                //Give rewards.
                 break;
             }
 
             //Enemy's turn
             Random rand = new();
-            int enemyChoice = rand.Next(1, 3); // Randomly choose between attack 1 and attack 2
+            int enemyChoice = rand.Next(1, 3);
 
             if (enemyChoice == 1)
             {
@@ -586,7 +695,7 @@ class BattleSystem
     }
 }
 
-class Bosses : Entities
+/*class Bosses : Entities
 {
     //Attributes given to objects (Constructor).
     private string BossSkillName1 { get; set; }
@@ -599,8 +708,8 @@ class Bosses : Entities
     public Bosses(string pName, int pHP, string pAttack1, int pDamage1,
                    string pAttack2, int pDamage2, string pBossSkill1, string pBossSkill1Type,
                    int pBossSkill1EffectVal, string pBossSkill2, string pBossSkill2Type,
-                   int pBossSkill2EffectVal, int pDefence, int pCritChance)
-                   : base(pName, pHP,pAttack1, pDamage1, pAttack2, pDamage2, pDefence, pCritChance)
+                   int pBossSkill2EffectVal, int pDefence, bool pDefending, int pCritChance)
+                   : base(pName, pHP,pAttack1, pDamage1, pAttack2, pDamage2, pDefence, pDefending, pCritChance)
     {
         MaxHP = pHP;
         BossSkillName1 = pBossSkill1;
@@ -610,4 +719,32 @@ class Bosses : Entities
         BossSkill2Type = pBossSkill2Type;
         BossSkill2EffectVal = pBossSkill2EffectVal;
     }
-}
+} */
+
+class Enemies : Entities
+{
+    //Attributes given to objects (Constructor).
+    private readonly string SkillName1;
+    private readonly string Skill1Type;
+    private int Skill1EffectVal { get; set; }
+    private readonly string SkillName2;
+    private readonly string Skill2Type;
+    private int Skill2EffectVal { get; set; }
+    private int SkillTimer { get; set; }
+    public int[] PlayerPos { get;} = [0,0];
+
+    public Player(string pName, int pHP, string pAttack1, int pDamage1,
+                   string pAttack2, int pDamage2, string pSkill1, string pSkill1Type,
+                   int pSkill1EffectVal, string pSkill2, string pSkill2Type,
+                   int pSkill2EffectVal, int pSkillTimer, int pDefence, bool pDefending, int pCritChance)
+                   : base(pName, pHP,pAttack1, pDamage1, pAttack2, pDamage2, pDefence, pDefending, pCritChance)
+    {
+        MaxHP = pHP;
+        SkillName1 = pSkill1;
+        Skill1Type = pSkill1Type;
+        Skill1EffectVal = pSkill1EffectVal;
+        SkillName2 = pSkill2;
+        Skill2Type = pSkill2Type;
+        Skill2EffectVal = pSkill2EffectVal;
+        SkillTimer = pSkillTimer;
+    }
