@@ -1,23 +1,62 @@
-//Main program.
-using System.Collections;
-using System.Diagnostics;
-
-var Map = new Map();
-Map.CreateMap(Map.GameMap);
-Map.MapDisplay(Map.GameMap);
-
-//Characters (Needs selection screen at start + needs to inheret and have a seperate class + more moves/actions needed).
-Player[] Classes =
+class Program
 {
-    
-};
 
-//Enemies (Needs to be implimented as bots + choosen randomly, maybe more than one at a time + Bosses needed in own entities/class)
-BasicEnemy[] Enemies =
-{
-    
-};
+    //Main program.
+    public static void Main()
+    {
+        //Characters (Needs selection screen at start + needs to inheret and have a seperate class + more moves/actions needed).
+        Player[] Classes =
+        {
+            new Player("Knight", 200, "Swing", 40, "Jab", 30,
+                "Fearful Glance", "Stun", 2, "Honour to thy king!", "DamageDebuff", 20,
+                2, 30, 15, false)
+        };
 
+        //Enemies (Needs to be implimented as bots + choosen randomly, maybe more than one at a time + Bosses needed in own entities/class)
+        //BasicEnemy[] Enemies =
+        //{
+        //    
+        //};
+
+        int FloorLevel = 0;
+        string[,] GameMap = new string[10,10];
+
+        //Allows 5 levels to be played.
+        while(FloorLevel != 5)
+        {
+            //Creates a new map every level.
+            Classes[0].PlayerPos[0] = 0;
+            Classes[0].PlayerPos[1] = 0;
+            Map.CreateMap(GameMap);
+            Map.MapDisplay(GameMap);
+
+            //Verifies wether the player exits the current floor.
+            bool NotDone = true;
+
+            while(NotDone)
+            {
+                if (Classes[0].PlayerPos[0] == 9 && Classes[0].PlayerPos[1] == 9)
+                {
+                    Console.Clear();
+                    Console.WriteLine("You got to the next floor...");
+                    FloorLevel++;
+                    NotDone = false;
+                }
+                else
+                {
+                    Map.MapMovement(ref Classes[0], GameMap);
+                    Console.Clear();
+                    Map.MapDisplay(GameMap);
+                }
+            }
+        }
+
+        //Player reaches the throne room after 5 floors.
+        Console.WriteLine("You reach the top of the tower...all those below you fall to their knees as you claim your new throne.");
+        Console.WriteLine("Was it worth it?");
+
+    }
+}
 
 
 //Classs blueprint for the entities in the game.
@@ -703,15 +742,17 @@ class Rooms
     public Player Player { get; set; }
     public BasicEnemy basicEnemy { get; set; }
     public Bosses Boss { get; set; }
+    //public BattleSystem Battle { get; set; }
 
     //Constructor
-    public Rooms(string pRoomType, string pRoomDescription, Player pPlayer, BasicEnemy pbasicEnemy, Bosses pBoss)
+    public Rooms(string pRoomType, string pRoomDescription, Player pPlayer, BasicEnemy pbasicEnemy, Bosses pBoss /*,BattleSystem pBattle*/)
     {
         RoomType = pRoomType;
         RoomDescription = pRoomDescription;
         Player Player = pPlayer;
         BasicEnemy basicEnemy = pbasicEnemy;
         Bosses Boss = pBoss;
+        //BattleSystem Battle = pBattle;
     }
 
     //Room interaction with an event room.
@@ -744,21 +785,21 @@ class Rooms
     }
 
     //Player encounters a normal enemy.
-    public void BasicEncounterRoom(Player player, BasicEnemy basicEnemy)
+    /* public void BasicEncounterRoom(Player player, BasicEnemy basicEnemy, BattleSystem Battle)
     {
-        BattleLoop(player, basicEnemy);
+        Battle.BattleLoop(player, basicEnemy);
     }
 
     //Player encounters a boss enemy.
-    public void BossEncounterRoom(Player player, Bosses Boss)
+    public void BossEncounterRoom(Player player, Bosses Boss, BattleSystem Battle)
     {
-        BattleLoop(player, Boss);
-    }
+        Battle.BattleLoop(player, Boss);
+    }*/
 
     public void HealingFountain(Player player)
     {
-        Random RND;
-        int Selected = RND(1,5);
+        Random rand = new();
+        int Selected = rand.Next(1,5);
 
         switch(Selected)
         {
@@ -859,4 +900,3 @@ class BattleSystem
     }
 }
 }
-
