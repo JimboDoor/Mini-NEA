@@ -1,59 +1,340 @@
 class Program
 {
 
+    //Initiates a room event if needed.
+    public static void RoomEvents(string MapIcon, Player player, BasicEnemy Enemy, Bosses Boss, Bosses FloorBoss)
+    {
+        switch (MapIcon)
+        {
+            case "[.]": //Normal event method.
+                break;
+            case "[E]":
+                EncounterBattleLoop(player, Enemy);
+                break;
+            case "[H]": //Healing event.
+                break;
+            case "[?]":
+                SpecialRoom();
+                break;
+            case "[!]": //Boss Method.
+                break;
+            case "[!!!]": //Final boss method.
+                break;
+            default:
+                break;
+        }
+    }
+
+    //Player enters normal room.
+    public static void NormalRoom()
+    {
+        //Add texts.
+    }
+
+    //Player enters an encounter room.
+    public static void EncounterRoom()
+    {
+        //Add texts + fights.
+    }
+
+    //Player enters a healing room.
+    public static void HealingRoom()
+    {
+        //Add texts + healing.
+    }
+
+    //Player enters an event room.
+    public static void SpecialRoom()
+    {
+        //Randomly generates an event for the player to encounter.
+        Random rand = new();
+        int eventType = rand.Next(1, 5); // Generates a random number between 1 and 4.
+
+        switch (eventType)
+        {
+            case 1:
+                Console.WriteLine("You find a few coins in the next room, why not take them?");
+                Console.WriteLine("You gained 30 gold.");
+                break;
+            case 2:
+            //Inventory. needs to be created.
+                Console.WriteLine("You look around the room for supplies...this looks handy? (see it in the inventory)");
+                break;
+            case 3:
+            //Shop needs to be created.
+                Console.WriteLine("You encounter something? Someone? . It looks like they might be offering you something...");
+                break;
+            case 4:
+                Console.WriteLine("As you drag yourself through the door, you are overcome by utter fear and fall to the floor..");
+                Console.WriteLine("You took 20 damage...");
+                break;
+            //Defualt option.
+            default:
+                Console.WriteLine("Nothing happens.");
+                break;
+        }
+    }
+
+    //Player enters a Boss room.
+    public static void BossRoom()
+    {
+        //Add texts + fights.
+    }
+
+    //Player enters a Floor Boss room.
+    public static void FloorBossRoom()
+    {
+        //Add texts + fights.
+    }
+
+    //Player enters a fight.
+    public  static bool EncounterBattleLoop(Player player, BasicEnemy enemy)
+    {
+        while (player.HP > 0 && enemy.HP > 0) //Ensures both entities are alive.
+        {
+            //Player's turn
+            Console.WriteLine($"1. {player.Attack1} ({player.Damage1} Damage)");
+            Console.WriteLine($"2. {player.Attack2} ({player.Damage2} Damage)");
+            Console.WriteLine($"3. Use {player.SkillName1} ({player.Skill1Type})");
+            Console.WriteLine($"4. Use {player.SkillName2} ({player.Skill2Type})");
+            Console.WriteLine($"5. Defend");
+
+            string choice = Console.ReadLine();
+
+            //Decifering choice.
+            switch (choice)
+            {
+                case "1":
+                    player.Attacking1(player, enemy);
+                    break;
+                case "2":
+                    player.Attacking2(player, enemy);
+                    break;
+                case "3":
+                    player.SkillUsage1(player, enemy);
+                    break;
+                case "4":
+                    player.SkillUsage2(player, enemy);
+                    break;
+                case "5": 
+                    player.Defend(true, player);
+                    break;
+                default:
+                    Console.WriteLine("Invalid choice.");
+                    continue;
+            }
+
+            //Check if enemy is defeated
+            if (enemy.HP <= 0)
+            {
+                Console.WriteLine($"{enemy.Name} has been defeated!");
+                //Give rewards (later).
+                break;
+            }
+
+            if(enemy.GetStatus("Defend", enemy))
+            {
+                enemy.Defend(false, enemy);
+            }
+
+            //Enemy's turn
+            Random rand = new();
+            int enemyChoice = rand.Next(1, 4);
+
+            if (enemyChoice == 1)
+            {
+                enemy.BasicEnemyAttacking1(enemy, player);
+            }
+            else if (enemyChoice == 2)
+            {
+                enemy.BasicEnemyAttacking2(enemy, player);
+            }
+            else
+            {
+                enemy.Defend(true, enemy);
+            }
+
+            //Check if player is defeated
+            if (player.HP <= 0)
+            {
+                Console.WriteLine($"{player.Name} has been defeated!");
+                break;
+            }
+
+            if(player.GetStatus("Defend", player))
+            {
+                player.Defend(false, player);
+            }
+
+            //Update skill timers
+            player.SkillTimerCountdown(player, enemy);
+        }
+
+        return !(enemy.HP <= 0);
+    }
+
     //Main program.
     public static void Main()
     {
-        //Characters (Needs selection screen at start + needs to inheret and have a seperate class + more moves/actions needed).
+        //Characters for the player.
         Player[] Classes =
         {
             new Player("Knight", 200, "Swing", 40, "Jab", 30,
                 "Fearful Glance", "Stun", 2, "Honour to thy king!", "DamageDebuff", 20,
-                2, 30, 15, false)
+                2, 30, 15, false),
+            new Player("Rogue", 150, "Grave Cut", 55, "Twin Fang", 38,
+                "Veil of Ash", "Stun", 1, "Night Toxin", "DamageDebuff", 25,
+                3, 12, 25, false),
+            new Player("Warden", 250, "Iron Sweep", 32, "Crypt Slam", 42,
+                "Last Rites", "Heal", 35, "Wither Brand", "DamageDebuff", 18,
+                3, 40, 8, false),
+            new Player("Hexer", 175, "Gravebolt", 45, "Witching Claw", 30,
+                "Withering Mark", "DamageDebuff", 24, "Umbral Surge", "DamageBuff", 16,
+                3, 18, 18, false)
         };
 
-        //Enemies (Needs to be implimented as bots + choosen randomly, maybe more than one at a time + Bosses needed in own entities/class)
-        //BasicEnemy[] Enemies =
-        //{
-        //    
-        //};
+        //Allows the player to pick a class.
+        var ChosenClass = Classes[0];
+
+        while (true)
+        {
+
+            Console.WriteLine("Choose your class:");
+
+            for (int classIndex = 0; classIndex < Classes.Length; classIndex++)
+            {
+                Console.WriteLine($"{classIndex + 1}. {Classes[classIndex].Name} (HP: {Classes[classIndex].MaxHP}, Defence: {Classes[classIndex].Defence})");
+            }
+
+            //User enetrs their choice + validation.
+            Console.Write("Enter the number of your choice: ");
+            int classNumber = int.Parse(Console.ReadLine());
+
+            if (classNumber >= 1 && classNumber <= Classes.Length)
+            {
+                //Class is choosen.
+                ChosenClass = Classes[classNumber - 1];
+                break;
+            }
+
+            Console.WriteLine("Invalid choice. Enter a number from the list.");
+        }
+
+        //Dark and decayed enemies for encounters.
+        BasicEnemy[] Enemies =
+        {
+            new BasicEnemy("Hollow Thrall", 75, "Rusted Swipe", 22, "Grave Lunge", 28, 5, 5, false),
+            new BasicEnemy("Moldfang Hound", 90, "Rotten Bite", 27, "Carrion Pounce", 34, 4, 8, false),
+            new BasicEnemy("Crypt Wisp", 60, "Cold Touch", 30, "Graveflame Bolt", 38, 2, 18, false),
+            new BasicEnemy("Shattered Acolyte", 105, "Bone Staff", 24, "Funeral Hex", 36, 8, 10, false),
+            new BasicEnemy("Mire-Crawled Knight", 130, "Blighted Cleave", 32, "Tomb Guard", 26, 14, 7, false),
+            new BasicEnemy("Pale Bell-Ringer", 115, "Iron Clapper", 29, "Dirge of the Deep", 40, 9, 12, false)
+        };
+
+        Bosses[] Boss =
+        {
+            new Bosses("The Last Guard", 320, "Gravebreaker", 48, "Stone Coffin", 58, "Tomb Ward", "DamageBuff", 12, "Dust Choke", "DamageDebuff", 10, 22, false, 10),
+            new Bosses("Mother of Mould", 290, "Spore Lash", 50, "Blight Bloom", 62, "Pestilent Haze", "DamageDebuff", 14, "Fungal Surge", "DamageBuff", 14, 16, false, 14),
+            new Bosses("The Drowned Bell-Keeper", 350, "Sunken Toll", 54, "Crushing Chain", 64, "Low Tide", "DamageDebuff", 12, "Drowned Resolve", "DamageBuff", 16, 20, false, 12),
+            new Bosses("Ashen Usurper", 310, "Cinder Crown", 60, "Sovereign's Fall", 70, "Ashen Decree", "DamageBuff", 18, "Kneel in Cinders", "DamageDebuff", 16, 18, false, 18),
+            new Bosses("The Stitch-Hewn Abomination", 390, "Severing Seam", 58, "Unraveling Arms", 72, "Stitch Shut", "DamageDebuff", 15, "Patchwork Hide", "DamageBuff", 15, 24, false, 8),
+            new Bosses("Pale-Eyed Oracle", 280, "Hollow Prophecy", 62, "Black Starfall", 74, "Foretold Ruin", "DamageDebuff", 18, "Dread Premonition", "DamageBuff", 20, 14, false, 20),
+            new Bosses("The Iron Reliquary", 420, "Reliquary Slam", 64, "Saint's Shards", 76, "Relic Barrier", "DamageBuff", 16, "Burial Edict", "DamageDebuff", 12, 30, false, 8),
+            new Bosses("Grave-Maw Colossus", 460, "Catacomb Crush", 70, "Maw of Night", 82, "Devour the Light", "DamageBuff", 20, "Grave-Rot Breath", "DamageDebuff", 18, 26, false, 12),
+            new Bosses("The Unhallowed Regent", 500, "Thronebreaker", 76, "Eclipse Verdict", 90, "Regent's Command", "DamageBuff", 22, "Unhallowed Gaze", "DamageDebuff", 20, 32, false, 18)
+        };
+
+        Bosses[] FloorBoss =
+        {
+            new Bosses("Floor I: The Slave Warden", 400, "Ossuary Cleave", 58, "Bonewall Crash", 70, "Raise the Barrow", "DamageBuff", 15, "Dust of Ages", "DamageDebuff", 12, 26, false, 12),
+            new Bosses("Floor II: The Rotwood Matron", 460, "Blackthorn Grasp", 64, "Rotwood Rupture", 76, "Rootbound Curse", "DamageDebuff", 16, "Barkskin of the Dead", "DamageBuff", 18, 28, false, 14),
+            new Bosses("Floor III: The Sunken Abbot", 520, "Abyssal Crozier", 70, "Flooded Nave", 82, "Drown the Hymn", "DamageDebuff", 18, "Silt-Covered Vestment", "DamageBuff", 20, 30, false, 16),
+            new Bosses("Floor IV: The Carrion Queen", 590, "Talon Procession", 76, "Carrion Storm", 90, "Feast of Crows", "DamageBuff", 22, "Sickening Perfume", "DamageDebuff", 20, 32, false, 18),
+            new Bosses("Floor V: The Hollow King", 700, "Blackened Scepter", 84, "Endless Nightfall", 100, "Crown of Ruin", "DamageBuff", 26, "The Final Silence", "DamageDebuff", 24, 36, false, 22)
+        };
 
         int FloorLevel = 0;
         string[,] GameMap = new string[10,10];
+        bool PlayerAlive = true;
 
         //Allows 5 levels to be played.
         while(FloorLevel != 5)
         {
-            //Creates a new map every level.
-            Classes[0].PlayerPos[0] = 0;
-            Classes[0].PlayerPos[1] = 0;
-            Map.CreateMap(GameMap);
-            Map.MapDisplay(GameMap);
-
-            //Verifies wether the player exits the current floor.
-            bool NotDone = true;
-
-            while(NotDone)
+            //Player has died.
+            if (PlayerAlive == false)
             {
-                if (Classes[0].PlayerPos[0] == 9 && Classes[0].PlayerPos[1] == 9)
+                break; //Game loop breaks.
+            }
+
+            //Message to the user upon first enter and each floor.
+            if (FloorLevel == 0)
+            {
+                Console.WriteLine("You enter the tower, the air is thick with decay and despair...");
+            }
+            else
+            {
+                Console.WriteLine($"You enter floor {FloorLevel + 1} of the tower...");
+            }
+
+            //Creates a new map every level.
+            ChosenClass.PlayerPos[0] = 0;
+            ChosenClass.PlayerPos[1] = 0;
+            Map.CreateMap(GameMap);
+            Map.MapDisplay(GameMap, ChosenClass);
+
+            //Updates the current level boss.
+            Bosses CurrentFloorBoss = FloorBoss[FloorLevel];
+
+            //Verifies wether the player exits the current floor or dies.
+            bool Done = false;
+
+            while(!Done && PlayerAlive)
+            {
+                //Generates a random enemy and boss for the player to encounter each move.
+                Random rand = new();
+                Bosses CurrentBoss = Boss[rand.Next(0, Boss.Length)];
+                BasicEnemy CurrentEnemy = Enemies[rand.Next(0, Enemies.Length)];
+
+                if (ChosenClass.PlayerPos[0] == 9 && ChosenClass.PlayerPos[1] == 9) //Player has reached a new floor.
                 {
+                    //Clears the boared and updates variables for the next loop.
                     Console.Clear();
                     Console.WriteLine("You got to the next floor...");
                     FloorLevel++;
-                    NotDone = false;
+                    Done = true;
                 }
-                else
+                else //Player Moves.
                 {
-                    Map.MapMovement(ref Classes[0], GameMap);
-                    Console.Clear();
-                    Map.MapDisplay(GameMap);
+                    //Map displayed once more.
+                    Map.MapDisplay(GameMap, ChosenClass);
+                    //User enters movement.
+                    Console.WriteLine("Enter your move (W/A/S/D): ");
+                    string Move = Console.ReadLine().ToUpper();
+                    //Move only when the destination is inside the existing map.
+                    if (!Map.MapMovement(ref ChosenClass, GameMap, Move, out string NextRoom))
+                    {
+                        continue;
+                    }
+
+                    Map.MapDisplay(GameMap, ChosenClass);
+                    //Room Event occurs only after a successful move.
+                    RoomEvents(NextRoom, ChosenClass, CurrentEnemy, CurrentBoss, CurrentFloorBoss);
+                    PlayerAlive = ChosenClass.HP > 0;
                 }
             }
         }
 
-        //Player reaches the throne room after 5 floors.
-        Console.WriteLine("You reach the top of the tower...all those below you fall to their knees as you claim your new throne.");
-        Console.WriteLine("Was it worth it?");
+        //Game ends, player has reached the top of the tower or has died.
+        if (ChosenClass.HP <= 0)
+        {
+            Console.WriteLine("You have been defeated...may these walls remain uncounquored.");
+        }
+        else
+        {
+            //Player reaches the throne room after 5 floors.
+            Console.WriteLine("You reach the top of the tower...all those below you fall to their knees as you claim your new throne.");
+            Console.WriteLine("Was it worth it?");
+        }
 
     }
 }
@@ -66,9 +347,9 @@ abstract class Entities (string pName, int pHP, string pAttack1, int pDamage1, s
     public string Name {get; set;} = pName;
     public int HP {get; set;} = pHP;
     public int MaxHP {get; set;} = pHP;
-    private string Attack1 {get; set;} = pAttack1;
+    public string Attack1 {get; set;} = pAttack1;
     public int Damage1 {get; set;} = pDamage1;
-    private string Attack2 {get; set;} = pAttack2;
+    public string Attack2 {get; set;} = pAttack2;
     public int Damage2 {get; set;} = pDamage2;
     public int Defence {get; set;} = pDefence;
     public bool Defending {get; set;} = pDefending;
@@ -233,7 +514,7 @@ abstract class Entities (string pName, int pHP, string pAttack1, int pDamage1, s
         int CritRoll = RND.Next (0,101);
         if (CritRoll <= Attacker.CritChance)
         {
-            RealDamage = int.Parse((RealDamage * 1.5).ToString());
+            RealDamage = (int)Math.Round(RealDamage * 1.5);
         }
 
         Entity.HP -= Math.Max(0, RealDamage - Entity.Defence);
@@ -250,7 +531,7 @@ abstract class Entities (string pName, int pHP, string pAttack1, int pDamage1, s
         int CritRoll = RND.Next (0,101);
         if (CritRoll <= Attacker.CritChance)
         {
-            RealDamage = int.Parse((RealDamage * 1.5).ToString());
+            RealDamage = (int)Math.Round(RealDamage * 1.5);
         }
 
         Entity.HP -= Math.Max(0, RealDamage - Entity.Defence);
@@ -264,11 +545,11 @@ abstract class Entities (string pName, int pHP, string pAttack1, int pDamage1, s
 class Player : Entities
 {
     //Attributes given to objects (Constructor).
-    private readonly string SkillName1;
-    private readonly string Skill1Type;
+    public string SkillName1 { get; set; }
+    public string Skill1Type { get; set; }
     public int Skill1EffectVal { get; set; }
-    private readonly string SkillName2;
-    private readonly string Skill2Type;
+    public string SkillName2 { get; set; }
+    public string Skill2Type { get; set; }
     public int Skill2EffectVal { get; set; }
     public int SkillTimer { get; set; }
     public int[] PlayerPos { get;} = [0,0];
@@ -531,6 +812,14 @@ class Map
     //Creates the map used within the game and navigation.
     public static void CreateMap(string[,] GameMap)
     {
+        for (int row = 0; row < GameMap.GetLength(0); row++)
+        {
+            for (int column = 0; column < GameMap.GetLength(1); column++)
+            {
+                GameMap[row, column] = "[.]";
+            }
+        }
+
         int Copies = 0;
         Random rand = new();
         //Rows == X and Y coordinates, Columns == number of positions.
@@ -644,8 +933,8 @@ class Map
                 }
             }
         }
-        //Places the starting player position at index [0,0].
-        GameMap[0,0] = "[X]";
+        //The player marker is drawn separately from the room underneath it.
+        GameMap[0,0] = "[.]";
 
         //Places the final boss on the last square for now.
         GameMap[9,9] = "[!!!]";
@@ -653,14 +942,17 @@ class Map
 
 
     //Displays the map to the player.
-    public static void MapDisplay(string[,] Map)
+    public static void MapDisplay(string[,] Map, Player player)
     {
         //Displays the map.
         for (int x = 0 ; x < Map.GetLength(0) ; x++)
         {
             for (int y = 0 ; y < Map.GetLength(1) ; y++)
             {
-                Console.Write($" {Map[x, y]} "); //Requies formatting.
+                string room = x == player.PlayerPos[0] && y == player.PlayerPos[1]
+                    ? "[X]"
+                    : Map[x, y];
+                Console.Write($" {room} "); //Requies formatting.
             }
             Console.WriteLine();
         }
@@ -674,62 +966,46 @@ class Map
     }
 
     //Allows the player to move across rooms in the map.
-    public static void MapMovement(ref Player player, string[,] GameMap)
+    public static bool MapMovement(ref Player player, string[,] GameMap, string move, out string enteredRoom)
     {
-        Console.WriteLine("Enter your move (W/A/S/D): ");
-        string move = Console.ReadLine().ToUpper();
+        int horizontal = 0;
+        int vertical = 0;
 
         switch (move)
         {
             case "W":
-                MapUpdater(ref player, -1, 0, GameMap);
+                horizontal = -1;
                 break;
             case "A":
-                MapUpdater(ref player, 0, -1, GameMap);
+                vertical = -1;
                 break;
             case "S":
-                MapUpdater(ref player, 1, 0, GameMap);
+                horizontal = 1;
                 break;
             case "D":
-                MapUpdater(ref player, 0, 1, GameMap);
+                vertical = 1;
                 break;
             default:
                 Console.WriteLine("Invalid move. Please enter W, A, S, or D.");
-                break;
+                enteredRoom = string.Empty;
+                return false;
         }
-    }
 
+        int nextRow = player.PlayerPos[0] + horizontal;
+        int nextColumn = player.PlayerPos[1] + vertical;
 
-    //Updates the map with player movement and checks to see if the move is valid.
-    public static void MapUpdater(ref Player player, int Horizontal, int Vertical, string[,] GameMap)
-    {
-        //Checking to see if the player movemnt will be past the bounderies.
-        if (player.PlayerPos[0] + Horizontal < 0 || player.PlayerPos[0] + Horizontal >= 10 ||
-            player.PlayerPos[1] + Vertical < 0 || player.PlayerPos[1] + Vertical >= 10)
+        if (nextRow < 0 || nextRow >= GameMap.GetLength(0) ||
+            nextColumn < 0 || nextColumn >= GameMap.GetLength(1))
         {
             Console.WriteLine("You cannot move outside the map boundaries.");
-            return; //Returns back to the choices given to the player.
+            enteredRoom = string.Empty;
+            return false;
         }
-        //Updates the map with the new player position.
-        player.PlayerPos[0] += Horizontal;
-        player.PlayerPos[1] += Vertical;
 
-
-        //Updates the map to dislay the new player posiotion.
-        for (int x = 0; x < GameMap.GetLength(0); x++)
-        {
-            for (int y = 0; y < GameMap.GetLength(1); y++)
-            {
-                if (x == player.PlayerPos[0] && y == player.PlayerPos[1])
-                {
-                    GameMap[x, y] = "[X]";
-                }
-                else if (GameMap[x, y] == "[X]")
-                {
-                    GameMap[x, y] = "[.]"; // Reset previous position to empty
-                }
-            }
-        }
+        enteredRoom = GameMap[nextRow, nextColumn];
+        player.PlayerPos[0] = nextRow;
+        player.PlayerPos[1] = nextColumn;
+        return true;
     }
 
 }
@@ -807,96 +1083,6 @@ class Rooms
             case 2: Console.WriteLine("As the last room fades to darkness, a statue lights up in the new rooms ahead of you. It holds some bright liquid."); break;
             case 3: Console.WriteLine("Something revolting brews from a barrel in the middle of the room..."); break;
             case 4: Console.WriteLine("Oddly, I river flows through this room...although it is blocking travel through itself. The water looks mostly consumable."); break;
-    }
-}
-
-//System used when the player encounters a fightable entity.
-class BattleSystem
-{
-    //Attributes.
-    private Player Player { get; set; }
-    private Entities Enemy { get; set; }
-
-    //Constructor
-    public BattleSystem(Player pPlayer, Entities pEnemy)
-    {
-        Player = pPlayer;
-        Enemy = pEnemy;
-    }
-
-    //Battle System Methods.
-
-    //Battle Loop.
-    public void BattleLoop(Player player, Entities enemy)
-    {
-        while (player.HP > 0 && enemy.HP > 0)
-        {
-            //Player's turn
-            Console.WriteLine("Choose your action: 1. Attack 1 2. Attack 2 3. Use Skill 4. Defend");
-            string choice = Console.ReadLine();
-
-            //Decifering choice.
-            switch (choice)
-            {
-                case "1":
-                    player.Attacking1(player, enemy);
-                    break;
-                case "2":
-                    player.Attacking2(player, enemy);
-                    break;
-                case "3":
-                    player.SkillUsage1(player, enemy);
-                    break;
-                default:
-                    Console.WriteLine("Invalid choice.");
-                    continue;
-            }
-
-            //Check if enemy is defeated
-            if (enemy.HP <= 0)
-            {
-                Console.WriteLine($"{enemy.Name} has been defeated!");
-                //Give rewards.
-                break;
-            }
-
-            if(enemy.GetStatus("Defend", enemy))
-            {
-                enemy.Defend(false, enemy);
-            }
-
-            //Enemy's turn
-            Random rand = new();
-            int enemyChoice = rand.Next(1, 4);
-
-            if (enemyChoice == 1)
-            {
-                enemy.BasicEnemyAttacking1(enemy, player);
-            }
-            else if (enemyChoice == 2)
-            {
-                enemy.BasicEnemyAttacking2(enemy, player);
-            }
-            else
-            {
-                enemy.Defend(true, enemy);
-            }
-
-            //Check if player is defeated
-            if (player.HP <= 0)
-            {
-                Console.WriteLine($"{player.Name} has been defeated!");
-                break;
-            }
-
-            if(player.GetStatus("Defend", player))
-            {
-                player.Defend(false, player);
-            }
-
-            //Update skill timers
-            player.SkillTimerCountdown(player, enemy);
-        }
     }
 }
 }
